@@ -1,0 +1,51 @@
+.policy-page {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+  color: #1c1c1c;
+}
+
+.policy-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  color: #555;
+  margin-bottom: 18px;
+}
+
+.policy-back-link:hover {
+  color: #111;
+}
+
+.policy-page h1 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.policy-updated {
+  margin: 0 0 28px;
+  font-size: 13px;
+  color: #777;
+}
+
+.policy-block {
+  padding: 18px 0;
+  border-top: 1px solid #ececec;
+}
+
+.policy-block h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.policy-block p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #444;
+}
