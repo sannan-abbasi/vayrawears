@@ -2,13 +2,29 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import {
+  saveAdminDraft,
+  loadAdminDraft,
+  clearAdminDraft
+} from '../../lib/adminDraft'
 import './AddProduct.css'
+
+const DRAFT_ID = 'add-product-draft'
+
+const initialVariants = [
+  { size: 'S', color: 'Black', stock: 0, sku: '' },
+  { size: 'M', color: 'Black', stock: 0, sku: '' },
+  { size: 'L', color: 'Black', stock: 0, sku: '' },
+  { size: 'XL', color: 'Black', stock: 0, sku: '' }
+]
 
 function AddProduct() {
   const navigate = useNavigate()
 
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(false)
+  const [draftReady, setDraftReady] = useState(false)
+  const [draftRestored, setDraftRestored] = useState(false)
 
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -22,13 +38,92 @@ function AddProduct() {
   const [frontImage, setFrontImage] = useState(null)
   const [backImage, setBackImage] = useState(null)
 
-  const [variants, setVariants] = useState([
-    { size: 'S', color: 'Black', stock: 0, sku: '' },
-    { size: 'M', color: 'Black', stock: 0, sku: '' },
-    { size: 'L', color: 'Black', stock: 0, sku: '' },
-    { size: 'XL', color: 'Black', stock: 0, sku: '' }
+  const [variants, setVariants] = useState(initialVariants)
+
+  // Load saved draft when the page opens.
+  useEffect(() => {
+    let active = true
+
+    async function restoreDraft() {
+      try {
+        const draft = await loadAdminDraft(DRAFT_ID)
+
+        if (!active) return
+
+        if (draft) {
+          setName(draft.name || '')
+          setDescription(draft.description || '')
+          setPrice(draft.price || '')
+          setCompareAtPrice(draft.compareAtPrice || '')
+          setCategoryId(draft.categoryId || '')
+          setFabric(draft.fabric || '')
+          setStatus(draft.status || 'draft')
+          setFeatured(Boolean(draft.featured))
+          setFrontImage(draft.frontImage || null)
+          setBackImage(draft.backImage || null)
+          setVariants(
+            Array.isArray(draft.variants) && draft.variants.length
+              ? draft.variants
+              : initialVariants
+          )
+
+          setDraftRestored(true)
+        }
+      } catch (error) {
+        console.error('Could not restore product draft:', error)
+      } finally {
+        if (active) setDraftReady(true)
+      }
+    }
+
+    restoreDraft()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Automatically save form data and selected images.
+  useEffect(() => {
+    if (!draftReady) return
+
+    const draft = {
+      name,
+      description,
+      price,
+      compareAtPrice,
+      categoryId,
+      fabric,
+      status,
+      featured,
+      frontImage,
+      backImage,
+      variants
+    }
+
+    const timeout = setTimeout(() => {
+      saveAdminDraft(DRAFT_ID, draft).catch(error => {
+        console.error('Could not save product draft:', error)
+      })
+    }, 200)
+
+    return () => clearTimeout(timeout)
+  }, [
+    draftReady,
+    name,
+    description,
+    price,
+    compareAtPrice,
+    categoryId,
+    fabric,
+    status,
+    featured,
+    frontImage,
+    backImage,
+    variants
   ])
 
+  // Load categories from Supabase.
   useEffect(() => {
     async function fetchCategories() {
       const { data, error } = await supabase
@@ -204,13 +299,19 @@ function AddProduct() {
 
       if (sizeError) throw sizeError
 
+      // Clear the saved draft after successful creation.
+      try {
+        await clearAdminDraft(DRAFT_ID)
+      } catch (draftError) {
+        console.error('Could not clear product draft:', draftError)
+      }
+
       alert('Product created successfully!')
       navigate('/admin/products')
 
     } catch (error) {
       console.error('Product creation error:', error)
 
-      // Remove partially created product and its related records.
       if (productId) {
         const { error: rollbackError } = await supabase
           .from('products')
@@ -241,6 +342,11 @@ function AddProduct() {
         <div>
           <h1>Add New Product</h1>
           <p>Add a new item to your VAYRA WEARS collection.</p>
+          {draftRestored && (
+            <p className="form-hint">
+              Your previous unsaved draft has been restored.
+            </p>
+          )}
         </div>
 
         <button
@@ -481,9 +587,13 @@ function AddProduct() {
             <button
               type="submit"
               className="save-product-btn"
-              disabled={loading}
+              disabled={loading || !draftReady}
             >
-              {loading ? 'Saving Product...' : 'Save Product'}
+              {loading
+                ? 'Saving Product...'
+                : !draftReady
+                ? 'Restoring Draft...'
+                : 'Save Product'}
             </button>
 
           </div>
