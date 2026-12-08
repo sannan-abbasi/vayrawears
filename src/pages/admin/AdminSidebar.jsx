@@ -10,7 +10,7 @@ const menuItems = [
   { name: 'Inventory', path: '/admin/inventory', icon: '▧' },
 ]
 
-export default function AdminSidebar({ onLogout }) {
+export default function AdminSidebar({ onLogout, onNavigate }) {
   return (
     <aside className="admin-sidebar">
       <div className="admin-brand">
@@ -26,6 +26,7 @@ export default function AdminSidebar({ onLogout }) {
             key={item.path}
             to={item.path}
             end={item.path === '/admin'}
+            onClick={onNavigate}
             className={({ isActive }) =>
               `sidebar-link ${isActive ? 'active' : ''}`
             }
@@ -37,7 +38,14 @@ export default function AdminSidebar({ onLogout }) {
       </nav>
 
       <div className="sidebar-bottom">
-        <button onClick={onLogout}>Sign Out</button>
+        <button
+          onClick={() => {
+            onNavigate?.()
+            onLogout()
+          }}
+        >
+          Sign Out
+        </button>
       </div>
     </aside>
   )

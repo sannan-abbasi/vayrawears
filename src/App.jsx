@@ -8,6 +8,7 @@ import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Wishlist from './pages/Wishlist';
 import ShippingPolicy from './pages/ShippingPolicy';
+import PromoPopup from './components/PromoPopup';
 
 // Admin pages
 import AdminLogin from './pages/admin/AdminLogin';
@@ -26,6 +27,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 function App() {
   return (
     <BrowserRouter basename="/vayrawears">
+       <PromoPopup />
       <Routes>
         {/* Customer Storefront */}
         <Route path="/" element={<Home />} />

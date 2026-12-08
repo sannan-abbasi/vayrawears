@@ -1,84 +1,455 @@
+
+/* =====================================
+   VAYRA WEARS - LUXURY FOOTER
+===================================== */
+
 .luxury-footer {
-  background: #141413;
-  color: #EAE5DA;
   width: 100%;
+  background: #171512;
+  color: #eee9df;
+  padding: 75px 7% 0;
+  box-sizing: border-box;
+  border-top: 1px solid #39332b;
+  font-family: inherit;
 }
 
+.luxury-footer * {
+  box-sizing: border-box;
+}
+
+/* TOP SECTION */
+
 .luxury-footer-top {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 64px 28px 44px;
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr;
-  gap: 40px;
+  grid-template-columns: 1.5fr 0.8fr 1.1fr 1.2fr;
+  gap: 45px;
+  max-width: 1450px;
+  margin: 0 auto;
+  padding-bottom: 60px;
+}
+
+/* BRAND */
+
+.luxury-footer-brand-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .luxury-footer-logo {
-  display: block;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 20px;
-  letter-spacing: 0.22em;
-  color: #F7F5F0;
-  margin-bottom: 14px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 30px;
+  letter-spacing: 4px;
+  font-weight: 500;
+  color: #eee7d9;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.luxury-footer-logo:hover {
+  color: #c5a879;
+}
+
+.footer-brand-subtitle {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: #b69b70;
+  margin-top: 12px;
 }
 
 .luxury-footer-tagline {
-  margin: 0;
-  max-width: 340px;
-  font-size: 13.5px;
-  line-height: 1.8;
-  color: #B4AEA2;
+  max-width: 310px;
+  color: #a9a195;
+  font-size: 13px;
+  line-height: 1.9;
+  margin: 22px 0;
 }
+
+/* SOCIAL ICONS */
+
+.footer-socials {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 5px;
+}
+
+.footer-social-link {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #d8cbb5;
+  border: 1px solid #494136;
+  border-radius: 50%;
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+.footer-social-link:hover {
+  background: #b69b70;
+  color: #171512;
+  border-color: #b69b70;
+  transform: translateY(-4px);
+}
+
+/* FOOTER COLUMNS */
 
 .luxury-footer-col {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  font-size: 13px;
+  align-items: flex-start;
+  gap: 16px;
 }
 
 .luxury-footer-col h4 {
-  margin: 0 0 6px;
   font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  color: #9A9182;
+  font-weight: 600;
+  letter-spacing: 2px;
+  margin: 5px 0 12px;
+  color: #d6c5a5;
 }
 
-.luxury-footer-col a {
-  color: #EAE5DA;
+.luxury-footer-col a,
+.luxury-footer-col > span {
+  font-size: 12px;
+  color: #aaa397;
   text-decoration: none;
-  transition: opacity 0.25s ease, transform 0.25s ease;
-  width: fit-content;
+  line-height: 1.7;
+  transition: color 0.25s ease;
 }
 
 .luxury-footer-col a:hover {
-  opacity: 0.68;
-  transform: translateX(3px);
+  color: #d5b98d;
 }
 
-.luxury-footer-col span {
-  color: #B4AEA2;
+/* ABOUT COLUMN */
+
+.footer-about-col p {
+  font-size: 12px;
+  line-height: 1.9;
+  color: #aaa397;
+  margin: 0;
+  max-width: 270px;
 }
+
+.footer-payment-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #b69b70;
+  font-size: 10px;
+}
+
+/* PAYMENT SECTION */
+
+.footer-payment-section {
+  max-width: 1450px;
+  margin: 0 auto;
+  padding: 35px 0;
+  text-align: center;
+  border-top: 1px solid #383229;
+}
+
+.footer-payment-section h4 {
+  color: #d6c5a5;
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  font-weight: 500;
+  margin: 0 0 23px;
+}
+
+.payment-badges {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.payment-badge {
+  height: 58px;
+  min-width: 155px;
+  padding: 0 20px;
+  background: #f8f7f3;
+  color: #25231f;
+  border-radius: 5px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+  transition: transform 0.25s ease;
+}
+
+.payment-badge:hover {
+  transform: translateY(-3px);
+}
+
+/* EASYPAISA BADGE */
+
+.easypaisa-badge {
+  color: #087c56;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.easypaisa-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #087c56;
+  color: white;
+  font-size: 21px;
+  font-weight: 700;
+  font-style: italic;
+}
+
+/* COD BADGE */
+
+.cod-badge {
+  text-align: left;
+}
+
+.cod-badge svg {
+  width: 30px;
+  height: 30px;
+  color: #514b41;
+}
+
+.cod-badge span {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cod-badge strong {
+  color: #292620;
+  font-size: 10px;
+  letter-spacing: 0.7px;
+}
+
+.cod-badge small {
+  color: #81796e;
+  font-size: 8px;
+  letter-spacing: 0.7px;
+}
+
+.payment-caption {
+  color: #958b7b;
+  font-size: 10px;
+  margin: 17px 0 0;
+  letter-spacing: 0.5px;
+}
+
+/* CUSTOMER TRUST SECTION */
+
+.footer-trust-section {
+  max-width: 1450px;
+  margin: 0 auto;
+  padding: 38px 0;
+  border-top: 1px solid #383229;
+  border-bottom: 1px solid #383229;
+}
+
+.footer-trust-section h3 {
+  text-align: center;
+  color: #d6c5a5;
+  font-family: Georgia, serif;
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: 2px;
+  margin: 0 0 32px;
+}
+
+.footer-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.footer-trust-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 9px;
+  padding: 12px 5px;
+}
+
+.footer-trust-item svg {
+  width: 31px;
+  height: 31px;
+  color: #c4a777;
+  margin-bottom: 5px;
+}
+
+.footer-trust-item strong {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  color: #e8dfd0;
+}
+
+.footer-trust-item span {
+  font-size: 10px;
+  color: #999184;
+}
+
+/* BOTTOM */
 
 .luxury-footer-bottom {
-  max-width: 1240px;
+  max-width: 1450px;
   margin: 0 auto;
-  padding: 20px 28px 32px;
-  border-top: 1px solid rgba(234, 229, 218, 0.12);
+  min-height: 75px;
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  color: #8E877B;
+  align-items: center;
+  gap: 15px;
 }
 
-@media (max-width: 820px) {
+.luxury-footer-bottom span {
+  color: #898174;
+  font-size: 9px;
+  letter-spacing: 1.3px;
+}
+
+/* TABLET */
+
+@media (max-width: 1050px) {
+  .luxury-footer {
+    padding-left: 5%;
+    padding-right: 5%;
+  }
+
   .luxury-footer-top {
-    grid-template-columns: 1fr;
-    gap: 28px;
-    padding: 48px 22px 32px;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 45px;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .luxury-footer {
+    padding: 48px 22px 0;
+  }
+
+  .luxury-footer-top {
+    grid-template-columns: 1fr 1fr;
+    gap: 38px 20px;
+    padding-bottom: 38px;
+  }
+
+  .luxury-footer-brand-col {
+    grid-column: 1 / -1;
+  }
+
+  .luxury-footer-logo {
+    font-size: 25px;
+  }
+
+  .luxury-footer-tagline {
+    max-width: 340px;
+    margin: 17px 0;
+  }
+
+  .luxury-footer-col {
+    gap: 13px;
+  }
+
+  .luxury-footer-col h4 {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    margin-bottom: 7px;
+  }
+
+  .luxury-footer-col a,
+  .luxury-footer-col > span {
+    font-size: 11px;
+  }
+
+  .footer-about-col p {
+    font-size: 11px;
+  }
+
+  .footer-payment-section {
+    padding: 30px 0;
+  }
+
+  .payment-badges {
+    gap: 9px;
+  }
+
+  .payment-badge {
+    min-width: 135px;
+    height: 49px;
+    padding: 0 12px;
+  }
+
+  .easypaisa-badge {
+    font-size: 16px;
+  }
+
+  .cod-badge strong {
+    font-size: 9px;
+  }
+
+  .footer-trust-section {
+    padding: 30px 0;
+  }
+
+  .footer-trust-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px 10px;
+  }
+
+  .footer-trust-section h3 {
+    font-size: 16px;
+    margin-bottom: 23px;
+  }
+
+  .footer-trust-item strong {
+    font-size: 10px;
+  }
+
+  .footer-trust-item span {
+    font-size: 9px;
+  }
+
+  .luxury-footer-bottom {
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 23px 0;
+  }
+
+  .luxury-footer-bottom span {
+    font-size: 8px;
+    line-height: 1.6;
+  }
+}
+
+/* SMALL PHONES */
+
+@media (max-width: 360px) {
+  .luxury-footer {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+
+  .luxury-footer-top {
+    gap: 30px 13px;
+  }
+
+  .payment-badge {
+    min-width: 120px;
+    padding: 0 8px;
   }
 }

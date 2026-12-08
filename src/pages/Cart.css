@@ -305,3 +305,120 @@
     height: 104px;
   }
 }
+
+/* VAYRA Coupon Section */
+
+.cart-coupon-section {
+  margin: 24px 0;
+  padding: 18px 0;
+  border-top: 1px solid #e8e0d7;
+  border-bottom: 1px solid #e8e0d7;
+}
+
+.cart-coupon-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #493b30;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  margin: 0 0 13px;
+}
+
+.cart-coupon-input {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+}
+
+.cart-coupon-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #d9cec2;
+  background: #fff;
+  color: #30251e;
+  outline: none;
+  font-size: 12px;
+}
+
+.cart-coupon-input input:focus {
+  border-color: #96734f;
+}
+
+.cart-coupon-input button {
+  padding: 0 17px;
+  background: #30251e;
+  color: #fff;
+  border: none;
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.cart-coupon-input button:hover {
+  background: #806343;
+}
+
+.cart-coupon-applied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px;
+  background: #f3f0e9;
+  border: 1px solid #d8c9b5;
+}
+
+.cart-coupon-applied div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cart-coupon-applied strong {
+  color: #795d3c;
+  font-size: 13px;
+  letter-spacing: 2px;
+}
+
+.cart-coupon-applied span {
+  color: #766c61;
+  font-size: 11px;
+}
+
+.cart-coupon-applied button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #806343;
+  cursor: pointer;
+}
+
+.cart-coupon-message {
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 10px 0 0;
+}
+
+.cart-coupon-message.success {
+  color: #47734e;
+}
+
+.cart-coupon-message.error {
+  color: #a34c40;
+}
+
+.cart-coupon-hint {
+  color: #897d70;
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 10px 0 0;
+}
+
+.cart-discount-row {
+  color: #47734e;
+  font-weight: 600;
+}
