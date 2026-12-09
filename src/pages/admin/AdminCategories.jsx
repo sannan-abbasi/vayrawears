@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import './AddProduct.css';
@@ -24,6 +25,7 @@ export default function AdminCategories() {
 
   async function fetchCategories() {
     setLoading(true);
+
     try {
       const { data, error } = await supabase
         .from('categories')
@@ -31,6 +33,7 @@ export default function AdminCategories() {
         .order('name', { ascending: true });
 
       if (error) throw error;
+
       setCategories(data || []);
     } catch (err) {
       console.error('Error fetching categories:', err);
@@ -55,6 +58,7 @@ export default function AdminCategories() {
 
   function handleNameChange(value) {
     setName(value);
+
     if (!slugEdited) {
       setSlug(createSlug(value));
     }
@@ -98,7 +102,38 @@ export default function AdminCategories() {
     }
 
     setSaving(true);
+
     try {
+      // Check duplicate slug, excluding the category being edited.
+      const { data: duplicate, error: checkError } = await supabase
+        .from('categories')
+        .select('id, name, slug')
+        .eq('slug', cleanSlug)
+        .maybeSingle();
+
+      if (checkError) throw checkError;
+
+      if (duplicate && duplicate.id !== editingId) {
+        throw new Error(
+          `The slug "${cleanSlug}" is already used by "${duplicate.name}". Please choose another slug.`
+        );
+      }
+
+      // Check duplicate category name.
+      const { data: duplicateName, error: nameCheckError } = await supabase
+        .from('categories')
+        .select('id, name')
+        .ilike('name', cleanName)
+        .maybeSingle();
+
+      if (nameCheckError) throw nameCheckError;
+
+      if (duplicateName && duplicateName.id !== editingId) {
+        throw new Error(
+          `The category "${cleanName}" already exists. Please edit the existing category instead.`
+        );
+      }
+
       let imageUrl = existingImageUrl;
 
       if (imageFile) {
@@ -126,11 +161,19 @@ export default function AdminCategories() {
         if (error) throw error;
       }
 
+      alert(editingId ? 'Category updated successfully!' : 'Category added successfully!');
+
       resetForm();
       await fetchCategories();
+
     } catch (err) {
       console.error('Save category error:', err);
-      alert(`Failed to save category: ${err.message}`);
+
+      if (err.code === '23505') {
+        alert('This category slug already exists. Please use a different slug.');
+      } else {
+        alert(`Failed to save category: ${err.message}`);
+      }
     } finally {
       setSaving(false);
     }
@@ -140,6 +183,7 @@ export default function AdminCategories() {
     const confirmed = window.confirm(
       `Delete category "${category.name}"? Products in this category will become uncategorized.`
     );
+
     if (!confirmed) return;
 
     try {
@@ -153,7 +197,9 @@ export default function AdminCategories() {
       if (editingId === category.id) {
         resetForm();
       }
+
       await fetchCategories();
+
     } catch (err) {
       console.error('Delete category error:', err);
       alert(`Failed to delete category: ${err.message}`);
@@ -170,7 +216,6 @@ export default function AdminCategories() {
       </div>
 
       <div className="add-product-grid">
-        {/* Left: Existing Categories List */}
         <div className="add-product-main">
           <section className="product-form-card">
             <h2>All Categories ({categories.length})</h2>
@@ -210,6 +255,7 @@ export default function AdminCategories() {
                           }}
                         />
                       )}
+
                       <div>
                         <strong style={{ display: 'block', fontSize: '14px' }}>
                           {cat.name}
@@ -243,7 +289,6 @@ export default function AdminCategories() {
           </section>
         </div>
 
-        {/* Right: Create / Edit Category Form */}
         <div className="add-product-sidebar">
           <form className="product-form-card" onSubmit={handleSubmit}>
             <h2>{editingId ? 'Edit Category' : 'Add New Category'}</h2>
