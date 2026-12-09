@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import './AddProduct.css';
 
@@ -15,6 +15,7 @@ export default function AdminCategories() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState('');
@@ -23,9 +24,7 @@ export default function AdminCategories() {
   const [imageFile, setImageFile] = useState(null);
   const [existingImageUrl, setExistingImageUrl] = useState('');
 
-  async function fetchCategories() {
-    setLoading(true);
-
+  const fetchCategories = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('categories')
@@ -36,16 +35,16 @@ export default function AdminCategories() {
 
       setCategories(data || []);
     } catch (err) {
-      console.error('Error fetching categories:', err);
+      console.error('Fetch categories error:', err);
       alert(`Could not load categories: ${err.message}`);
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     fetchCategories();
-  }, []);
+  }, [fetchCategories]);
 
   function resetForm() {
     setEditingId(null);
@@ -54,6 +53,9 @@ export default function AdminCategories() {
     setSlugEdited(false);
     setImageFile(null);
     setExistingImageUrl('');
+
+    const fileInput = document.getElementById('category-image');
+    if (fileInput) fileInput.value = '';
   }
 
   function handleNameChange(value) {
@@ -74,12 +76,15 @@ export default function AdminCategories() {
   }
 
   async function uploadCategoryImage(file) {
-    const extension = file.name.split('.').pop();
+    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
     const filePath = `categories/${createSlug(name)}-${Date.now()}.${extension}`;
 
     const { error } = await supabase.storage
       .from('product-images')
-      .upload(filePath, file);
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        upsert: false,
+      });
 
     if (error) throw error;
 
@@ -93,6 +98,8 @@ export default function AdminCategories() {
   async function handleSubmit(e) {
     e.preventDefault();
 
+    if (saving) return;
+
     const cleanName = name.trim();
     const cleanSlug = createSlug(slug || cleanName);
 
@@ -104,38 +111,9 @@ export default function AdminCategories() {
     setSaving(true);
 
     try {
-      // Check duplicate slug, excluding the category being edited.
-      const { data: duplicate, error: checkError } = await supabase
-        .from('categories')
-        .select('id, name, slug')
-        .eq('slug', cleanSlug)
-        .maybeSingle();
-
-      if (checkError) throw checkError;
-
-      if (duplicate && duplicate.id !== editingId) {
-        throw new Error(
-          `The slug "${cleanSlug}" is already used by "${duplicate.name}". Please choose another slug.`
-        );
-      }
-
-      // Check duplicate category name.
-      const { data: duplicateName, error: nameCheckError } = await supabase
-        .from('categories')
-        .select('id, name')
-        .ilike('name', cleanName)
-        .maybeSingle();
-
-      if (nameCheckError) throw nameCheckError;
-
-      if (duplicateName && duplicateName.id !== editingId) {
-        throw new Error(
-          `The category "${cleanName}" already exists. Please edit the existing category instead.`
-        );
-      }
-
       let imageUrl = existingImageUrl;
 
+      // Upload image only if a new one is selected.
       if (imageFile) {
         imageUrl = await uploadCategoryImage(imageFile);
       }
@@ -143,48 +121,71 @@ export default function AdminCategories() {
       const payload = {
         name: cleanName,
         slug: cleanSlug,
-        ...(imageUrl ? { image_url: imageUrl } : {}),
+        image_url: imageUrl || null,
       };
 
       if (editingId) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('categories')
           .update(payload)
-          .eq('id', editingId);
+          .eq('id', editingId)
+          .select()
+          .single();
 
         if (error) throw error;
+
+        // Update existing category immediately.
+        setCategories(current =>
+          current
+            .map(category =>
+              category.id === editingId ? data : category
+            )
+            .sort((a, b) => a.name.localeCompare(b.name))
+        );
+
+        alert('Category updated successfully!');
+
       } else {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('categories')
-          .insert(payload);
+          .insert(payload)
+          .select()
+          .single();
 
         if (error) throw error;
+
+        // Add new category immediately without refetching.
+        setCategories(current =>
+          [...current, data].sort((a, b) =>
+            a.name.localeCompare(b.name)
+          )
+        );
+
+        alert('Category added successfully!');
       }
 
-      alert(editingId ? 'Category updated successfully!' : 'Category added successfully!');
-
       resetForm();
-      await fetchCategories();
 
     } catch (err) {
       console.error('Save category error:', err);
 
-      if (err.code === '23505') {
-        alert('This category slug already exists. Please use a different slug.');
-      } else {
-        alert(`Failed to save category: ${err.message}`);
-      }
+      alert(`Failed to save category: ${err.message}`);
+
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete(category) {
+    if (deletingId) return;
+
     const confirmed = window.confirm(
-      `Delete category "${category.name}"? Products in this category will become uncategorized.`
+      `Delete category "${category.name}"?`
     );
 
     if (!confirmed) return;
+
+    setDeletingId(category.id);
 
     try {
       const { error } = await supabase
@@ -194,28 +195,47 @@ export default function AdminCategories() {
 
       if (error) throw error;
 
+      setCategories(current =>
+        current.filter(item => item.id !== category.id)
+      );
+
       if (editingId === category.id) {
         resetForm();
       }
 
-      await fetchCategories();
-
     } catch (err) {
       console.error('Delete category error:', err);
       alert(`Failed to delete category: ${err.message}`);
+
+    } finally {
+      setDeletingId(null);
     }
   }
 
   return (
     <div className="add-product-page">
+
       <div className="add-product-header">
         <div>
           <h1>Categories</h1>
-          <p>Organize your VAYRA WEARS collections and storefront filters.</p>
+          <p>
+            Organize your VAYRA WEARS collections and storefront filters.
+          </p>
         </div>
+
+        <button
+          type="button"
+          className="cancel-btn"
+          onClick={fetchCategories}
+          disabled={loading}
+        >
+          ↻ Refresh
+        </button>
       </div>
 
       <div className="add-product-grid">
+
+        {/* EXISTING CATEGORIES */}
         <div className="add-product-main">
           <section className="product-form-card">
             <h2>All Categories ({categories.length})</h2>
@@ -224,51 +244,69 @@ export default function AdminCategories() {
               <p className="form-hint">Loading categories...</p>
             ) : categories.length === 0 ? (
               <p className="form-hint">
-                No categories yet. Add your first category using the form on the right.
+                No categories yet. Add your first category.
               </p>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {categories.map((cat) => (
+              <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+              }}>
+                {categories.map(category => (
                   <div
-                    key={cat.id}
+                    key={category.id}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      flexWrap: 'wrap',
                       gap: '14px',
                       padding: '12px 14px',
                       border: '1px solid #eee',
                       borderRadius: '6px',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      {cat.image_url && (
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                    }}>
+                      {category.image_url && (
                         <img
-                          src={cat.image_url}
-                          alt={cat.name}
+                          src={category.image_url}
+                          alt={category.name}
+                          loading="lazy"
                           style={{
-                            width: '48px',
-                            height: '48px',
+                            width: '55px',
+                            height: '55px',
                             objectFit: 'cover',
                             borderRadius: '5px',
-                            background: '#f7f7f7',
                           }}
                         />
                       )}
 
                       <div>
-                        <strong style={{ display: 'block', fontSize: '14px' }}>
-                          {cat.name}
+                        <strong style={{
+                          display: 'block',
+                          fontSize: '14px',
+                        }}>
+                          {category.name}
                         </strong>
-                        <span className="form-hint">/{cat.slug}</span>
+
+                        <span className="form-hint">
+                          /{category.slug}
+                        </span>
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{
+                      display: 'flex',
+                      gap: '8px',
+                    }}>
                       <button
                         type="button"
                         className="cancel-btn"
-                        onClick={() => startEdit(cat)}
+                        onClick={() => startEdit(category)}
                       >
                         Edit
                       </button>
@@ -276,10 +314,12 @@ export default function AdminCategories() {
                       <button
                         type="button"
                         className="remove-variant-btn"
-                        style={{ padding: '0 12px', fontSize: '14px' }}
-                        onClick={() => handleDelete(cat)}
+                        disabled={Boolean(deletingId)}
+                        onClick={() => handleDelete(category)}
                       >
-                        Delete
+                        {deletingId === category.id
+                          ? 'Deleting...'
+                          : 'Delete'}
                       </button>
                     </div>
                   </div>
@@ -289,22 +329,30 @@ export default function AdminCategories() {
           </section>
         </div>
 
+        {/* ADD / EDIT FORM */}
         <div className="add-product-sidebar">
-          <form className="product-form-card" onSubmit={handleSubmit}>
-            <h2>{editingId ? 'Edit Category' : 'Add New Category'}</h2>
+          <form
+            className="product-form-card"
+            onSubmit={handleSubmit}
+          >
+            <h2>
+              {editingId ? 'Edit Category' : 'Add New Category'}
+            </h2>
 
             <label>Category Name *</label>
+
             <input
               value={name}
-              onChange={(e) => handleNameChange(e.target.value)}
+              onChange={e => handleNameChange(e.target.value)}
               placeholder="e.g. Woolen Shawls"
               required
             />
 
             <label>Slug *</label>
+
             <input
               value={slug}
-              onChange={(e) => {
+              onChange={e => {
                 setSlug(e.target.value);
                 setSlugEdited(true);
               }}
@@ -313,10 +361,14 @@ export default function AdminCategories() {
             />
 
             <label>Category Image (optional)</label>
+
             <input
+              id="category-image"
               type="file"
               accept="image/*"
-              onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+              onChange={e =>
+                setImageFile(e.target.files?.[0] || null)
+              }
             />
 
             {(imageFile || existingImageUrl) && (
@@ -331,7 +383,11 @@ export default function AdminCategories() {
               />
             )}
 
-            <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+            <div style={{
+              display: 'flex',
+              gap: '10px',
+              marginTop: '20px',
+            }}>
               <button
                 type="submit"
                 className="save-product-btn"
@@ -349,6 +405,7 @@ export default function AdminCategories() {
                   type="button"
                   className="cancel-btn"
                   onClick={resetForm}
+                  disabled={saving}
                 >
                   Cancel
                 </button>
@@ -356,6 +413,7 @@ export default function AdminCategories() {
             </div>
           </form>
         </div>
+
       </div>
     </div>
   );

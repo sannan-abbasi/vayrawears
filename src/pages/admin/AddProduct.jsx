@@ -2,14 +2,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import {
-  saveAdminDraft,
-  loadAdminDraft,
-  clearAdminDraft
-} from '../../lib/adminDraft'
+import { clearAdminDraft } from '../../lib/adminDraft'
 import './AddProduct.css'
-
-const DRAFT_ID = 'add-product-draft'
 
 const initialVariants = [
   { size: 'Free Size', color: 'Default', stock: 0, sku: '' }
@@ -37,9 +31,9 @@ function AddProduct() {
 
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(false)
-  const [draftReady, setDraftReady] = useState(false)
-  const [draftRestored, setDraftRestored] = useState(false)
+  const [categoriesLoading, setCategoriesLoading] = useState(true)
 
+  // Fresh product form
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [price, setPrice] = useState('')
@@ -52,110 +46,46 @@ function AddProduct() {
   const [frontImage, setFrontImage] = useState(null)
   const [backImage, setBackImage] = useState(null)
 
-  const [variants, setVariants] = useState(initialVariants)
+  const [variants, setVariants] = useState([
+    { ...initialVariants[0] }
+  ])
 
-  // Restore saved draft.
+  // CLEAR OLD SAVED DRAFT
   useEffect(() => {
-    let active = true
-
-    async function restoreDraft() {
+    async function clearOldDraft() {
       try {
-        const draft = await loadAdminDraft(DRAFT_ID)
-
-        if (!active) return
-
-        if (draft) {
-          setName(draft.name || '')
-          setDescription(draft.description || '')
-          setPrice(draft.price || '')
-          setCompareAtPrice(draft.compareAtPrice || '')
-          setCategoryId(draft.categoryId || '')
-          setFabric(draft.fabric || '')
-          setStatus(draft.status || 'draft')
-          setFeatured(Boolean(draft.featured))
-          setFrontImage(draft.frontImage || null)
-          setBackImage(draft.backImage || null)
-
-          setVariants(
-            Array.isArray(draft.variants)
-              ? draft.variants
-              : initialVariants
-          )
-
-          setDraftRestored(true)
-        }
+        await clearAdminDraft('add-product-draft')
       } catch (error) {
-        console.error('Draft restoration error:', error)
-      } finally {
-        if (active) setDraftReady(true)
+        console.error('Old draft cleanup error:', error)
       }
     }
 
-    restoreDraft()
-
-    return () => {
-      active = false
-    }
+    clearOldDraft()
   }, [])
 
-  // Automatically save draft.
-  useEffect(() => {
-    if (!draftReady || loading) return
-
-    const draft = {
-      name,
-      description,
-      price,
-      compareAtPrice,
-      categoryId,
-      fabric,
-      status,
-      featured,
-      frontImage,
-      backImage,
-      variants
-    }
-
-    const timeout = setTimeout(() => {
-      saveAdminDraft(DRAFT_ID, draft).catch(error => {
-        console.error('Draft saving error:', error)
-      })
-    }, 500)
-
-    return () => clearTimeout(timeout)
-  }, [
-    draftReady,
-    loading,
-    name,
-    description,
-    price,
-    compareAtPrice,
-    categoryId,
-    fabric,
-    status,
-    featured,
-    frontImage,
-    backImage,
-    variants
-  ])
-
-  // Load categories.
+  // LOAD CATEGORIES
   useEffect(() => {
     let active = true
 
     async function fetchCategories() {
-      const { data, error } = await supabase
-        .from('categories')
-        .select('id, name')
-        .order('name', { ascending: true })
+      try {
+        const { data, error } = await supabase
+          .from('categories')
+          .select('id, name')
+          .order('name', { ascending: true })
 
-      if (error) {
+        if (error) throw error
+
+        if (active) {
+          setCategories(data || [])
+        }
+      } catch (error) {
         console.error('Category loading error:', error)
-        return
-      }
-
-      if (active) {
-        setCategories(data || [])
+        alert(`Could not load categories: ${error.message}`)
+      } finally {
+        if (active) {
+          setCategoriesLoading(false)
+        }
       }
     }
 
@@ -166,7 +96,7 @@ function AddProduct() {
     }
   }, [])
 
-  // Update variants.
+  // UPDATE VARIANT
   function updateVariant(index, field, value) {
     setVariants(current =>
       current.map((variant, i) =>
@@ -177,7 +107,7 @@ function AddProduct() {
     )
   }
 
-  // Add another variant.
+  // ADD VARIANT
   function addVariant() {
     setVariants(current => [
       ...current,
@@ -190,16 +120,17 @@ function AddProduct() {
     ])
   }
 
-  // Remove variant.
+  // REMOVE VARIANT
   function removeVariant(index) {
     setVariants(current =>
       current.filter((_, i) => i !== index)
     )
   }
 
-  // Upload image to Supabase Storage.
+  // UPLOAD IMAGE TO SUPABASE STORAGE
   async function uploadImage(file, viewType, productId) {
-    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+    const extension =
+      file.name.split('.').pop()?.toLowerCase() || 'jpg'
 
     const filePath =
       `${productId}/${viewType}-${Date.now()}.${extension}`
@@ -221,14 +152,18 @@ function AddProduct() {
     return data.publicUrl
   }
 
-  // Validate form.
+  // VALIDATE PRODUCT
   function validateProduct() {
     if (!name.trim()) {
       alert('Please enter a product name.')
       return false
     }
 
-    if (!price || !Number.isFinite(Number(price)) || Number(price) <= 0) {
+    if (
+      !price ||
+      !Number.isFinite(Number(price)) ||
+      Number(price) <= 0
+    ) {
       alert('Please enter a valid product price.')
       return false
     }
@@ -240,8 +175,10 @@ function AddProduct() {
 
     if (
       compareAtPrice &&
-      (!Number.isFinite(Number(compareAtPrice)) ||
-        Number(compareAtPrice) < 0)
+      (
+        !Number.isFinite(Number(compareAtPrice)) ||
+        Number(compareAtPrice) < 0
+      )
     ) {
       alert('Please enter a valid compare-at price.')
       return false
@@ -272,7 +209,7 @@ function AddProduct() {
     return true
   }
 
-  // Create product.
+  // CREATE PRODUCT
   async function handleSubmit(e) {
     e.preventDefault()
 
@@ -289,7 +226,7 @@ function AddProduct() {
         throw new Error('Please enter a valid product name.')
       }
 
-      // Step 1: Create product.
+      // STEP 1: CREATE PRODUCT
       const { data: product, error: productError } = await supabase
         .from('products')
         .insert({
@@ -312,13 +249,13 @@ function AddProduct() {
 
       productId = product.id
 
-      // Step 2: Upload both images simultaneously.
+      // STEP 2: UPLOAD FRONT AND BACK IMAGES
       const [frontUrl, backUrl] = await Promise.all([
         uploadImage(frontImage, 'front', productId),
         uploadImage(backImage, 'back', productId)
       ])
 
-      // Step 3: Insert images and variants simultaneously.
+      // STEP 3: SAVE PRODUCT IMAGES
       const imageInsert = supabase
         .from('product_images')
         .insert([
@@ -336,6 +273,7 @@ function AddProduct() {
           }
         ])
 
+      // STEP 4: SAVE SIZES AND STOCK
       const sizeInsert = supabase
         .from('product_sizes')
         .insert(
@@ -356,16 +294,15 @@ function AddProduct() {
       if (imageResult.error) throw imageResult.error
       if (sizeResult.error) throw sizeResult.error
 
-      // Step 4: Clear draft.
+      // STEP 5: CLEAR OLD DRAFT
       try {
-        await clearAdminDraft(DRAFT_ID)
+        await clearAdminDraft('add-product-draft')
       } catch (error) {
         console.error('Draft clearing error:', error)
       }
 
       alert('Product created successfully!')
 
-      // Step 5: Return to product listing.
       navigate('/admin/products')
 
     } catch (error) {
@@ -398,16 +335,11 @@ function AddProduct() {
   return (
     <div className="add-product-page">
 
+      {/* HEADER */}
       <div className="add-product-header">
         <div>
           <h1>Add New Product</h1>
           <p>Add a new item to your VAYRA WEARS collection.</p>
-
-          {draftRestored && (
-            <p className="form-hint">
-              Your previous unsaved draft has been restored.
-            </p>
-          )}
         </div>
 
         <button
@@ -436,6 +368,7 @@ function AddProduct() {
                 onChange={e => setName(e.target.value)}
                 placeholder="e.g. Pink Fur Khaadi Shawl"
                 required
+                disabled={loading}
               />
 
               <label>Description</label>
@@ -444,6 +377,7 @@ function AddProduct() {
                 onChange={e => setDescription(e.target.value)}
                 placeholder="Describe your product..."
                 rows="5"
+                disabled={loading}
               />
 
               <label>Fabric</label>
@@ -451,6 +385,7 @@ function AddProduct() {
                 value={fabric}
                 onChange={e => setFabric(e.target.value)}
                 placeholder="e.g. Khaadi"
+                disabled={loading}
               />
             </section>
 
@@ -474,6 +409,7 @@ function AddProduct() {
                       setFrontImage(e.target.files?.[0] || null)
                     }
                     required
+                    disabled={loading}
                   />
 
                   {frontImage && (
@@ -495,6 +431,7 @@ function AddProduct() {
                       setBackImage(e.target.files?.[0] || null)
                     }
                     required
+                    disabled={loading}
                   />
 
                   {backImage && (
@@ -517,8 +454,8 @@ function AddProduct() {
                   <h2>Sizes & Inventory</h2>
 
                   <p className="form-hint">
-                    Choose Free Size for shawls or clothing sizes for jackets,
-                    hoodies and coats.
+                    Choose Free Size for shawls or clothing sizes
+                    for jackets, hoodies and coats.
                   </p>
                 </div>
 
@@ -614,6 +551,7 @@ function AddProduct() {
               <select
                 value={status}
                 onChange={e => setStatus(e.target.value)}
+                disabled={loading}
               >
                 <option value="draft">Draft</option>
                 <option value="published">Published</option>
@@ -625,6 +563,7 @@ function AddProduct() {
                   type="checkbox"
                   checked={featured}
                   onChange={e => setFeatured(e.target.checked)}
+                  disabled={loading}
                 />
                 Featured Product
               </label>
@@ -644,6 +583,7 @@ function AddProduct() {
                 onChange={e => setPrice(e.target.value)}
                 placeholder="5000"
                 required
+                disabled={loading}
               />
 
               <label>Compare at Price (Rs.)</label>
@@ -655,6 +595,7 @@ function AddProduct() {
                 value={compareAtPrice}
                 onChange={e => setCompareAtPrice(e.target.value)}
                 placeholder="6000"
+                disabled={loading}
               />
             </section>
 
@@ -667,8 +608,13 @@ function AddProduct() {
               <select
                 value={categoryId}
                 onChange={e => setCategoryId(e.target.value)}
+                disabled={loading || categoriesLoading}
               >
-                <option value="">Select category</option>
+                <option value="">
+                  {categoriesLoading
+                    ? 'Loading categories...'
+                    : 'Select category'}
+                </option>
 
                 {categories.map(category => (
                   <option key={category.id} value={category.id}>
@@ -676,25 +622,27 @@ function AddProduct() {
                   </option>
                 ))}
               </select>
+
+              {!categoriesLoading && categories.length === 0 && (
+                <p className="form-hint">
+                  No categories found. Please add a category first.
+                </p>
+              )}
             </section>
 
             {/* SAVE */}
             <button
               type="submit"
               className="save-product-btn"
-              disabled={loading || !draftReady}
+              disabled={loading}
             >
-              {loading
-                ? 'Uploading Product...'
-                : !draftReady
-                ? 'Restoring Draft...'
-                : 'Save Product'}
+              {loading ? 'Uploading Product...' : 'Save Product'}
             </button>
 
             {loading && (
               <p className="form-hint">
-                Uploading images and saving product information. Please
-                don't close this page.
+                Uploading images and saving product information.
+                Please don't close this page.
               </p>
             )}
 
@@ -709,3 +657,4 @@ function AddProduct() {
 }
 
 export default AddProduct
+
