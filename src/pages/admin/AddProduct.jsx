@@ -12,11 +12,25 @@ import './AddProduct.css'
 const DRAFT_ID = 'add-product-draft'
 
 const initialVariants = [
-  { size: 'S', color: 'Black', stock: 0, sku: '' },
-  { size: 'M', color: 'Black', stock: 0, sku: '' },
-  { size: 'L', color: 'Black', stock: 0, sku: '' },
-  { size: 'XL', color: 'Black', stock: 0, sku: '' }
+  { size: 'Free Size', color: 'Default', stock: 0, sku: '' }
 ]
+
+const availableSizes = [
+  'Free Size',
+  'S',
+  'M',
+  'L',
+  'XL',
+  'XXL'
+]
+
+function createSlug(value) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+}
 
 function AddProduct() {
   const navigate = useNavigate()
@@ -40,7 +54,7 @@ function AddProduct() {
 
   const [variants, setVariants] = useState(initialVariants)
 
-  // Load saved draft when the page opens.
+  // Restore saved draft.
   useEffect(() => {
     let active = true
 
@@ -61,8 +75,9 @@ function AddProduct() {
           setFeatured(Boolean(draft.featured))
           setFrontImage(draft.frontImage || null)
           setBackImage(draft.backImage || null)
+
           setVariants(
-            Array.isArray(draft.variants) && draft.variants.length
+            Array.isArray(draft.variants)
               ? draft.variants
               : initialVariants
           )
@@ -70,7 +85,7 @@ function AddProduct() {
           setDraftRestored(true)
         }
       } catch (error) {
-        console.error('Could not restore product draft:', error)
+        console.error('Draft restoration error:', error)
       } finally {
         if (active) setDraftReady(true)
       }
@@ -83,9 +98,9 @@ function AddProduct() {
     }
   }, [])
 
-  // Automatically save form data and selected images.
+  // Automatically save draft.
   useEffect(() => {
-    if (!draftReady) return
+    if (!draftReady || loading) return
 
     const draft = {
       name,
@@ -103,13 +118,14 @@ function AddProduct() {
 
     const timeout = setTimeout(() => {
       saveAdminDraft(DRAFT_ID, draft).catch(error => {
-        console.error('Could not save product draft:', error)
+        console.error('Draft saving error:', error)
       })
-    }, 200)
+    }, 500)
 
     return () => clearTimeout(timeout)
   }, [
     draftReady,
+    loading,
     name,
     description,
     price,
@@ -123,32 +139,34 @@ function AddProduct() {
     variants
   ])
 
-  // Load categories from Supabase.
+  // Load categories.
   useEffect(() => {
+    let active = true
+
     async function fetchCategories() {
       const { data, error } = await supabase
         .from('categories')
         .select('id, name')
-        .order('name')
+        .order('name', { ascending: true })
 
       if (error) {
-        console.error('Categories error:', error)
-      } else {
+        console.error('Category loading error:', error)
+        return
+      }
+
+      if (active) {
         setCategories(data || [])
       }
     }
 
     fetchCategories()
+
+    return () => {
+      active = false
+    }
   }, [])
 
-  function createSlug(value) {
-    return value
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-  }
-
+  // Update variants.
   function updateVariant(index, field, value) {
     setVariants(current =>
       current.map((variant, i) =>
@@ -159,26 +177,40 @@ function AddProduct() {
     )
   }
 
+  // Add another variant.
   function addVariant() {
     setVariants(current => [
       ...current,
-      { size: 'S', color: 'Black', stock: 0, sku: '' }
+      {
+        size: 'S',
+        color: 'Black',
+        stock: 0,
+        sku: ''
+      }
     ])
   }
 
+  // Remove variant.
   function removeVariant(index) {
     setVariants(current =>
       current.filter((_, i) => i !== index)
     )
   }
 
+  // Upload image to Supabase Storage.
   async function uploadImage(file, viewType, productId) {
-    const extension = file.name.split('.').pop()
-    const filePath = `${productId}/${viewType}-${Date.now()}.${extension}`
+    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+
+    const filePath =
+      `${productId}/${viewType}-${Date.now()}.${extension}`
 
     const { error } = await supabase.storage
       .from('product-images')
-      .upload(filePath, file)
+      .upload(filePath, file, {
+        cacheControl: '31536000',
+        upsert: false,
+        contentType: file.type || 'image/jpeg'
+      })
 
     if (error) throw error
 
@@ -189,37 +221,62 @@ function AddProduct() {
     return data.publicUrl
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault()
+  // Validate form.
+  function validateProduct() {
+    if (!name.trim()) {
+      alert('Please enter a product name.')
+      return false
+    }
 
-    if (!name.trim() || !price || !frontImage || !backImage) {
-      alert('Please enter the product name, price and both images.')
-      return
+    if (!price || !Number.isFinite(Number(price)) || Number(price) <= 0) {
+      alert('Please enter a valid product price.')
+      return false
+    }
+
+    if (!frontImage || !backImage) {
+      alert('Please upload both front and back images.')
+      return false
+    }
+
+    if (
+      compareAtPrice &&
+      (!Number.isFinite(Number(compareAtPrice)) ||
+        Number(compareAtPrice) < 0)
+    ) {
+      alert('Please enter a valid compare-at price.')
+      return false
     }
 
     if (variants.length === 0) {
-      alert('Please add at least one size variant.')
-      return
+      alert('Please add at least one size or Free Size variant.')
+      return false
     }
 
-    const invalidVariant = variants.some(
-      variant =>
-        !variant.size.trim() ||
-        !variant.color.trim() ||
+    const invalidVariant = variants.some(variant => {
+      const stock = Number(variant.stock)
+
+      return (
+        !variant.size?.trim() ||
+        !variant.color?.trim() ||
         variant.stock === '' ||
-        Number(variant.stock) < 0 ||
-        !Number.isInteger(Number(variant.stock))
-    )
+        !Number.isInteger(stock) ||
+        stock < 0
+      )
+    })
 
     if (invalidVariant) {
       alert('Please check all size, color and stock values.')
-      return
+      return false
     }
 
-    if (Number(price) < 0) {
-      alert('Price cannot be negative.')
-      return
-    }
+    return true
+  }
+
+  // Create product.
+  async function handleSubmit(e) {
+    e.preventDefault()
+
+    if (loading || !validateProduct()) return
 
     setLoading(true)
 
@@ -232,18 +289,19 @@ function AddProduct() {
         throw new Error('Please enter a valid product name.')
       }
 
+      // Step 1: Create product.
       const { data: product, error: productError } = await supabase
         .from('products')
         .insert({
           name: name.trim(),
           slug: `${slug}-${Date.now()}`,
-          description,
+          description: description.trim(),
           price: Number(price),
           compare_at_price: compareAtPrice
             ? Number(compareAtPrice)
             : null,
           category_id: categoryId || null,
-          fabric,
+          fabric: fabric.trim(),
           status,
           is_featured: featured
         })
@@ -254,19 +312,14 @@ function AddProduct() {
 
       productId = product.id
 
-      const frontUrl = await uploadImage(
-        frontImage,
-        'front',
-        productId
-      )
+      // Step 2: Upload both images simultaneously.
+      const [frontUrl, backUrl] = await Promise.all([
+        uploadImage(frontImage, 'front', productId),
+        uploadImage(backImage, 'back', productId)
+      ])
 
-      const backUrl = await uploadImage(
-        backImage,
-        'back',
-        productId
-      )
-
-      const { error: imageError } = await supabase
+      // Step 3: Insert images and variants simultaneously.
+      const imageInsert = supabase
         .from('product_images')
         .insert([
           {
@@ -283,9 +336,7 @@ function AddProduct() {
           }
         ])
 
-      if (imageError) throw imageError
-
-      const { error: sizeError } = await supabase
+      const sizeInsert = supabase
         .from('product_sizes')
         .insert(
           variants.map(variant => ({
@@ -297,16 +348,24 @@ function AddProduct() {
           }))
         )
 
-      if (sizeError) throw sizeError
+      const [imageResult, sizeResult] = await Promise.all([
+        imageInsert,
+        sizeInsert
+      ])
 
-      // Clear the saved draft after successful creation.
+      if (imageResult.error) throw imageResult.error
+      if (sizeResult.error) throw sizeResult.error
+
+      // Step 4: Clear draft.
       try {
         await clearAdminDraft(DRAFT_ID)
-      } catch (draftError) {
-        console.error('Could not clear product draft:', draftError)
+      } catch (error) {
+        console.error('Draft clearing error:', error)
       }
 
       alert('Product created successfully!')
+
+      // Step 5: Return to product listing.
       navigate('/admin/products')
 
     } catch (error) {
@@ -319,9 +378,10 @@ function AddProduct() {
           .eq('id', productId)
 
         if (rollbackError) {
-          console.error('Cleanup error:', rollbackError)
+          console.error('Product cleanup error:', rollbackError)
+
           alert(
-            `Product creation failed: ${error.message}. Please check Supabase for partially uploaded images.`
+            `Product creation failed: ${error.message}. Please check Supabase for incomplete records.`
           )
         } else {
           alert(`Product creation failed: ${error.message}`)
@@ -342,6 +402,7 @@ function AddProduct() {
         <div>
           <h1>Add New Product</h1>
           <p>Add a new item to your VAYRA WEARS collection.</p>
+
           {draftRestored && (
             <p className="form-hint">
               Your previous unsaved draft has been restored.
@@ -353,6 +414,7 @@ function AddProduct() {
           type="button"
           onClick={() => navigate('/admin/products')}
           className="cancel-btn"
+          disabled={loading}
         >
           Cancel
         </button>
@@ -362,6 +424,7 @@ function AddProduct() {
 
         <div className="add-product-grid">
 
+          {/* BASIC INFORMATION */}
           <div className="add-product-main">
 
             <section className="product-form-card">
@@ -371,7 +434,7 @@ function AddProduct() {
               <input
                 value={name}
                 onChange={e => setName(e.target.value)}
-                placeholder="Enter product name"
+                placeholder="e.g. Pink Fur Khaadi Shawl"
                 required
               />
 
@@ -387,12 +450,14 @@ function AddProduct() {
               <input
                 value={fabric}
                 onChange={e => setFabric(e.target.value)}
-                placeholder="e.g. Lawn, Cotton, Silk"
+                placeholder="e.g. Khaadi"
               />
             </section>
 
+            {/* PRODUCT IMAGES */}
             <section className="product-form-card">
               <h2>Product Images</h2>
+
               <p className="form-hint">
                 Upload front and back views of your product.
               </p>
@@ -401,6 +466,7 @@ function AddProduct() {
 
                 <div>
                   <label>Front Image *</label>
+
                   <input
                     type="file"
                     accept="image/*"
@@ -421,6 +487,7 @@ function AddProduct() {
 
                 <div>
                   <label>Back Image *</label>
+
                   <input
                     type="file"
                     accept="image/*"
@@ -442,12 +509,16 @@ function AddProduct() {
               </div>
             </section>
 
+            {/* SIZES AND INVENTORY */}
             <section className="product-form-card">
+
               <div className="variants-heading">
                 <div>
                   <h2>Sizes & Inventory</h2>
+
                   <p className="form-hint">
-                    Manage sizes, colors and stock quantities.
+                    Choose Free Size for shawls or clothing sizes for jackets,
+                    hoodies and coats.
                   </p>
                 </div>
 
@@ -455,6 +526,7 @@ function AddProduct() {
                   type="button"
                   onClick={addVariant}
                   className="add-variant-btn"
+                  disabled={loading}
                 >
                   + Add Variant
                 </button>
@@ -468,8 +540,9 @@ function AddProduct() {
                     onChange={e =>
                       updateVariant(index, 'size', e.target.value)
                     }
+                    disabled={loading}
                   >
-                    {['S', 'M', 'L', 'XL', 'XXL'].map(size => (
+                    {availableSizes.map(size => (
                       <option key={size} value={size}>
                         {size}
                       </option>
@@ -482,6 +555,7 @@ function AddProduct() {
                       updateVariant(index, 'color', e.target.value)
                     }
                     placeholder="Color"
+                    disabled={loading}
                   />
 
                   <input
@@ -493,6 +567,7 @@ function AddProduct() {
                       updateVariant(index, 'stock', e.target.value)
                     }
                     placeholder="Stock"
+                    disabled={loading}
                   />
 
                   <input
@@ -501,28 +576,41 @@ function AddProduct() {
                       updateVariant(index, 'sku', e.target.value)
                     }
                     placeholder="SKU (optional)"
+                    disabled={loading}
                   />
 
                   <button
                     type="button"
                     onClick={() => removeVariant(index)}
                     className="remove-variant-btn"
+                    disabled={loading}
+                    title="Remove variant"
                   >
                     ×
                   </button>
 
                 </div>
               ))}
+
+              {variants.length === 0 && (
+                <p className="form-hint">
+                  No variants added. Add at least one variant to continue.
+                </p>
+              )}
+
             </section>
 
           </div>
 
+          {/* SIDEBAR */}
           <div className="add-product-sidebar">
 
+            {/* PUBLISHING */}
             <section className="product-form-card">
               <h2>Publishing</h2>
 
               <label>Status</label>
+
               <select
                 value={status}
                 onChange={e => setStatus(e.target.value)}
@@ -542,10 +630,12 @@ function AddProduct() {
               </label>
             </section>
 
+            {/* PRICING */}
             <section className="product-form-card">
               <h2>Pricing</h2>
 
               <label>Regular Price (Rs.) *</label>
+
               <input
                 type="number"
                 min="0"
@@ -557,6 +647,7 @@ function AddProduct() {
               />
 
               <label>Compare at Price (Rs.)</label>
+
               <input
                 type="number"
                 min="0"
@@ -567,8 +658,11 @@ function AddProduct() {
               />
             </section>
 
+            {/* CATEGORY */}
             <section className="product-form-card">
               <h2>Category</h2>
+
+              <label>Select Category</label>
 
               <select
                 value={categoryId}
@@ -584,17 +678,25 @@ function AddProduct() {
               </select>
             </section>
 
+            {/* SAVE */}
             <button
               type="submit"
               className="save-product-btn"
               disabled={loading || !draftReady}
             >
               {loading
-                ? 'Saving Product...'
+                ? 'Uploading Product...'
                 : !draftReady
                 ? 'Restoring Draft...'
                 : 'Save Product'}
             </button>
+
+            {loading && (
+              <p className="form-hint">
+                Uploading images and saving product information. Please
+                don't close this page.
+              </p>
+            )}
 
           </div>
 
