@@ -1,9 +1,15 @@
+
+/* =====================================
+   VAYRA WEARS - INSTAGRAM STYLE CATEGORIES
+===================================== */
+
 .ig-stories-section {
   width: 100%;
   overflow: hidden;
   padding: 20px 0 14px;
   border-bottom: 1px solid #ECE7DC;
   background: #FCFBF8;
+  box-sizing: border-box;
 }
 
 .ig-stories-track {
@@ -15,6 +21,8 @@
   will-change: transform;
 }
 
+/* CATEGORY ITEM */
+
 .ig-story-item {
   display: flex;
   flex-direction: column;
@@ -24,24 +32,36 @@
   color: #171717;
   flex-shrink: 0;
   cursor: pointer;
+  width: 105px;
+  min-width: 105px;
 }
+
+/* CIRCLE BORDER */
 
 .ig-story-ring {
   width: 82px;
   height: 82px;
   border-radius: 50%;
   padding: 2.5px;
-  background: linear-gradient(135deg, #B8A47E, #171717, #C9B99A);
+  background: linear-gradient(
+    135deg,
+    #B8A47E,
+    #171717,
+    #C9B99A
+  );
   display: flex;
   align-items: center;
   justify-content: center;
   transition: transform 0.3s ease;
+  flex-shrink: 0;
 }
 
 .ig-story-item:hover .ig-story-ring,
 .ig-story-item.is-active .ig-story-ring {
   transform: scale(1.06);
 }
+
+/* CATEGORY IMAGE */
 
 .ig-story-avatar {
   width: 100%;
@@ -62,6 +82,8 @@
   display: block;
 }
 
+/* FALLBACK INITIAL */
+
 .ig-story-initial {
   font-family: Georgia, "Times New Roman", serif;
   font-size: 16px;
@@ -69,17 +91,35 @@
   color: #171717;
 }
 
+/* CATEGORY NAME - FULL TEXT */
+
 .ig-story-label {
+  display: block;
+  width: 105px;
+  max-width: 105px;
+
   font-size: 11px;
-  letter-spacing: 0.08em;
+  font-weight: 400;
+  letter-spacing: 0.04em;
   text-transform: capitalize;
   color: #262522;
-  max-width: 90px;
+
   text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+
+  /* Show complete category name */
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+
+  /* Wrap long names naturally */
+  overflow-wrap: break-word;
+  word-break: normal;
+
+  line-height: 1.4;
+  min-height: 31px;
 }
+
+/* ACTIVE CATEGORY */
 
 .ig-story-item.is-active .ig-story-label {
   font-weight: 600;
@@ -87,17 +127,64 @@
   text-underline-offset: 4px;
 }
 
-@media (max-width: 640px) {
-  .ig-stories-track {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  justify-content: center;
-  min-width: 100%;
-  gap: 24px;
-  width: max-content;
-  will-change: transform;
+/* HOVER */
+
+.ig-story-item:hover .ig-story-label {
+  color: #927B53;
 }
+
+/* =====================================
+   TABLET
+===================================== */
+
+@media (max-width: 1024px) {
+  .ig-stories-track {
+    gap: 20px;
+  }
+
+  .ig-story-item {
+    width: 100px;
+    min-width: 100px;
+  }
+
+  .ig-story-ring {
+    width: 76px;
+    height: 76px;
+  }
+
+  .ig-story-label {
+    width: 100px;
+    max-width: 100px;
+    font-size: 10.5px;
+  }
+}
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 640px) {
+  .ig-stories-section {
+    padding: 17px 0 12px;
+  }
+
+  .ig-stories-track {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 18px;
+    width: max-content;
+    min-width: 100%;
+    padding: 0 12px;
+    will-change: transform;
+  }
+
+  .ig-story-item {
+    width: 88px;
+    min-width: 88px;
+    gap: 7px;
+  }
 
   .ig-story-ring {
     width: 68px;
@@ -105,7 +192,49 @@
   }
 
   .ig-story-label {
-    font-size: 10.5px;
-    max-width: 76px;
+    width: 88px;
+    max-width: 88px;
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    overflow-wrap: break-word;
+
+    min-height: 28px;
+  }
+}
+
+/* =====================================
+   SMALL PHONES
+===================================== */
+
+@media (max-width: 380px) {
+  .ig-stories-section {
+    padding: 14px 0 10px;
+  }
+
+  .ig-stories-track {
+    gap: 14px;
+    padding: 0 10px;
+  }
+
+  .ig-story-item {
+    width: 82px;
+    min-width: 82px;
+  }
+
+  .ig-story-ring {
+    width: 64px;
+    height: 64px;
+  }
+
+  .ig-story-label {
+    width: 82px;
+    max-width: 82px;
+    font-size: 9.5px;
+    line-height: 1.4;
   }
 }
